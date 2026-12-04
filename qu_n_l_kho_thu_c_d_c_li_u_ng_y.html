@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Kho Thuốc &amp; Dược Liệu Đông Y</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8faf8;
+      color: #1e293b;
+    }
+    .tab-btn.active {
+      background-color: #14532d;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(20, 83, 45, 0.25);
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-emerald-100 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-900 text-amber-100 flex items-center justify-center shadow-sm">
+          <i data-lucide="leaf" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-emerald-950 leading-tight">Kho Dược Liệu Đông Y</h1>
+          <p class="text-xs text-slate-500">Quản lý vị thuốc • Giá nhập xuất • Bệnh lý &amp; Tồn kho</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnQuickImport" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <i data-lucide="package-plus" class="w-4 h-4"></i>
+          <span>Nhập kho</span>
+        </button>
+        <button id="btnQuickExport" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <i data-lucide="package-minus" class="w-4 h-4"></i>
+          <span>Xuất kho</span>
+        </button>
+        <button id="btnPrescribe" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
+          <i data-lucide="stethoscope" class="w-4 h-4"></i>
+          <span>Kê đơn theo bệnh</span>
+        </button>
+        <div class="relative">
+          <button id="btnDataMenu" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm transition cursor-pointer" title="Sao lưu &amp; Dữ liệu">
+            <i data-lucide="database" class="w-4 h-4"></i>
+          </button>
+          <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-40">
+            <button id="btnExportCSV" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-700"></i> Xuất CSV Tồn kho
+            </button>
+            <button id="btnExportJSON" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4 text-blue-600"></i> Sao lưu JSON
+            </button>
+            <label class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4 text-amber-600"></i> Khôi phục JSON
+              <input id="inputImportJSON" type="file" accept=".json" class="hidden" />
+            </label>
+            <div class="border-t border-slate-100 my-1"></div>
+            <button id="btnResetDemo" class="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Nạp lại dữ liệu mẫu
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3">
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <button data-tab="dashboard" class="tab-btn active whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-emerald-50 transition cursor-pointer">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Tổng quan &amp; Cảnh báo
+        </button>
+        <button data-tab="herbs" class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-emerald-50 transition cursor-pointer">
+          <i data-lucide="sprout" class="w-4 h-4"></i> Kho Vị Thuốc
+        </button>
+        <button data-tab="products" class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-emerald-50 transition cursor-pointer">
+          <i data-lucide="package" class="w-4 h-4"></i> Thuốc Thành Phẩm
+        </button>
+        <button data-tab="transactions" class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-emerald-50 transition cursor-pointer">
+          <i data-lucide="arrow-left-right" class="w-4 h-4"></i> Nhập / Xuất &amp; Giá
+        </button>
+        <button data-tab="diseases" class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-emerald-50 transition cursor-pointer">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i> Bệnh Lý &amp; Bài Thuốc
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel space-y-5">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpiCards"></div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Giá trị tồn kho theo nhóm công năng</h2>
+            <span class="text-xs text-slate-500">Theo giá nhập (VNĐ)</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartCategory"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Nhập kho vs Xuất kho gần đây</h2>
+            <span class="text-xs text-slate-500">Tổng giá trị (VNĐ)</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartCashflow"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts & Stock Warnings -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-slate-800 flex items-center gap-2">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
+              Cảnh báo tồn kho thấp &amp; Cận hạn sử dụng
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Các vị thuốc dưới định mức tối thiểu hoặc còn hạn dùng dưới 90 ngày</p>
+          </div>
+          <button id="btnImportAllLow" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-medium transition cursor-pointer">
+            <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Tạo phiếu nhập bù
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                <th class="py-2.5 px-3">Mã / Vị thuốc</th>
+                <th class="py-2.5 px-3">Nhóm</th>
+                <th class="py-2.5 px-3 text-right">Tồn hiện tại</th>
+                <th class="py-2.5 px-3 text-right">Định mức tối thiểu</th>
+                <th class="py-2.5 px-3">Hạn dùng</th>
+                <th class="py-2.5 px-3">Trạng thái</th>
+                <th class="py-2.5 px-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="alertTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: HERBS INVENTORY -->
+    <section id="tab-herbs" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex-1 min-w-[220px] relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="herbSearch" type="text" placeholder="Tìm theo tên vị thuốc, mã, tủ thuốc, quy kinh..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="herbCategoryFilter" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="">Tất cả nhóm công năng</option>
+            </select>
+            <select id="herbStatusFilter" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="">Tất cả trạng thái</option>
+              <option value="ok">Đủ hàng</option>
+              <option value="low">Sắp hết</option>
+              <option value="out">Hết hàng</option>
+              <option value="expiring">Cận hạn (&lt;90 ngày)</option>
+            </select>
+            <button id="btnAddHerb" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-medium transition cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i> Thêm vị thuốc
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                <th class="py-3 px-3">Vị thuốc</th>
+                <th class="py-3 px-3">Nhóm / Vị trí</th>
+                <th class="py-3 px-3 text-right">Tồn kho (g)</th>
+                <th class="py-3 px-3 text-right">Giá nhập / kg</th>
+                <th class="py-3 px-3 text-right">Giá xuất / kg</th>
+                <th class="py-3 px-3 text-right">Lãi gộp</th>
+                <th class="py-3 px-3">Lô / HSD</th>
+                <th class="py-3 px-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="herbTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2B: FINISHED PRODUCTS (THUỐC ĐÔNG Y THÀNH PHẨM) -->
+    <section id="tab-products" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex-1 min-w-[220px] relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="productSearch" type="text" placeholder="Tìm tên thuốc thành phẩm, mã, công dụng, quy cách..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="productCategoryFilter" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="">Tất cả dạng bào chế</option>
+            </select>
+            <select id="productStatusFilter" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="">Tất cả trạng thái</option>
+              <option value="ok">Đủ hàng</option>
+              <option value="low">Sắp hết</option>
+              <option value="out">Hết hàng</option>
+              <option value="expiring">Cận hạn (&lt;90 ngày)</option>
+            </select>
+            <button id="btnProdImport" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-sm font-medium transition cursor-pointer">
+              <i data-lucide="package-plus" class="w-4 h-4"></i> Nhập thành phẩm
+            </button>
+            <button id="btnProdExport" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-sm font-medium transition cursor-pointer">
+              <i data-lucide="package-minus" class="w-4 h-4"></i> Xuất bán
+            </button>
+            <button id="btnAddProduct" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-medium transition cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i> Thêm thành phẩm
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                <th class="py-3 px-3">Thuốc thành phẩm</th>
+                <th class="py-3 px-3">Dạng / Công dụng</th>
+                <th class="py-3 px-3 text-right">Tồn kho</th>
+                <th class="py-3 px-3 text-right">Giá nhập / ĐV</th>
+                <th class="py-3 px-3 text-right">Giá bán / ĐV</th>
+                <th class="py-3 px-3 text-right">Lãi gộp</th>
+                <th class="py-3 px-3">Lô / HSD</th>
+                <th class="py-3 px-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="productTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRANSACTIONS (IMPORT / EXPORT) -->
+    <section id="tab-transactions" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="txSummaryCards"></div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <div class="relative min-w-[200px] flex-1 max-w-xs">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="txSearch" type="text" placeholder="Tìm mã phiếu, bệnh nhân, nhà cung cấp..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <select id="txTypeFilter" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="">Tất cả loại phiếu</option>
+            <option value="import">Nhập kho</option>
+            <option value="export">Xuất kho bán lẻ</option>
+            <option value="prescription">Xuất theo đơn bệnh</option>
+            <option value="adjust">Kiểm kê / Điều chỉnh</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnTxImport" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-medium transition cursor-pointer">
+            <i data-lucide="package-plus" class="w-4 h-4"></i> Tạo phiếu nhập
+          </button>
+          <button id="btnTxExport" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium transition cursor-pointer">
+            <i data-lucide="package-minus" class="w-4 h-4"></i> Tạo phiếu xuất
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                <th class="py-3 px-3">Mã phiếu / Ngày</th>
+                <th class="py-3 px-3">Loại</th>
+                <th class="py-3 px-3">Đối tác / Bệnh nhân</th>
+                <th class="py-3 px-3">Chi tiết vị thuốc</th>
+                <th class="py-3 px-3 text-right">Tổng tiền</th>
+                <th class="py-3 px-3 text-right">Lãi gộp</th>
+                <th class="py-3 px-3 text-right">Xem</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DISEASES & PRESCRIPTIONS -->
+    <section id="tab-diseases" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="relative flex-1 min-w-[220px] max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="diseaseSearch" type="text" placeholder="Tìm bệnh lý, thể bệnh, bài thuốc, vị thuốc..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <button id="btnAddDisease" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-medium transition cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4"></i> Thêm bệnh &amp; bài thuốc
+        </button>
+      </div>
+
+      <div id="diseaseGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div id="modalContent" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"></div>
+  </div>
+
+  <script>
+    // ===========================
+    // 1. INITIAL DATA & STORAGE
+    // ===========================
+    const STORAGE_KEY = 'yhct_herb_inventory_v1';
+
+    const DEFAULT_HERBS = [
+      { id: 'DL-001', name: 'Đỗ Trọng', category: 'Bổ dương - Mạnh gân cốt', nature: 'Ôn / Ngọt - Can, Thận', location: 'Tủ A - Ô 01', stockG: 2400, minStockG: 800, importPriceKg: 320000, exportPriceKg: 520000, batch: 'L2608', expiry: '2027-08-30' },
+      { id: 'DL-002', name: 'Ngưu Tất', category: 'Hoạt huyết - Thông kinh', nature: 'Bình / Đắng, chua - Can, Thận', location: 'Tủ A - Ô 02', stockG: 1850, minStockG: 800, importPriceKg: 240000, exportPriceKg: 420000, batch: 'L2609', expiry: '2027-09-15' },
+      { id: 'DL-003', name: 'Độc Hoạt', category: 'Khu phong - Trừ thấp', nature: 'Ôn / Cay, đắng - Thận, Bàng quang', location: 'Tủ B - Ô 01', stockG: 650, minStockG: 800, importPriceKg: 280000, exportPriceKg: 460000, batch: 'L2605', expiry: '2027-03-20' },
+      { id: 'DL-004', name: 'Tang Ký Sinh', category: 'Khu phong - Bổ Can Thận', nature: 'Bình / Đắng, ngọt - Can, Thận', location: 'Tủ B - Ô 02', stockG: 1600, minStockG: 700, importPriceKg: 190000, exportPriceKg: 350000, batch: 'L2607', expiry: '2027-07-10' },
+      { id: 'DL-005', name: 'Đương Quy', category: 'Bổ huyết - Hoạt huyết', nature: 'Ôn / Ngọt, cay - Tâm, Can, Tỳ', location: 'Tủ A - Ô 04', stockG: 2100, minStockG: 1000, importPriceKg: 380000, exportPriceKg: 620000, batch: 'L2610', expiry: '2027-10-30' },
+      { id: 'DL-006', name: 'Xuyên Khung', category: 'Hoạt huyết - Hành khí', nature: 'Ôn / Cay - Can, Đởm, Tâm bào', location: 'Tủ A - Ô 05', stockG: 1400, minStockG: 600, importPriceKg: 260000, exportPriceKg: 440000, batch: 'L2608', expiry: '2027-08-15' },
+      { id: 'DL-007', name: 'Thục Địa', category: 'Bổ huyết - Tư âm', nature: 'Hơi ôn / Ngọt - Tâm, Can, Thận', location: 'Tủ C - Ô 01', stockG: 2800, minStockG: 1000, importPriceKg: 210000, exportPriceKg: 380000, batch: 'L2609', expiry: '2027-11-20' },
+      { id: 'DL-008', name: 'Bạch Thược', category: 'Bổ huyết - Nhu Can', nature: 'Hơi hàn / Đắng, chua - Can, Tỳ', location: 'Tủ C - Ô 02', stockG: 1500, minStockG: 700, importPriceKg: 270000, exportPriceKg: 450000, batch: 'L2606', expiry: '2027-06-30' },
+      { id: 'DL-009', name: 'Hoàng Kỳ', category: 'Bổ khí - Thăng dương', nature: 'Hơi ôn / Ngọt - Phế, Tỳ', location: 'Tủ A - Ô 06', stockG: 1950, minStockG: 800, importPriceKg: 340000, exportPriceKg: 560000, batch: 'L2609', expiry: '2027-09-25' },
+      { id: 'DL-010', name: 'Cam Thảo Bắc', category: 'Bổ khí - Điều hòa vị', nature: 'Bình / Ngọt - 12 kinh', location: 'Tủ D - Ô 01', stockG: 3200, minStockG: 1000, importPriceKg: 180000, exportPriceKg: 320000, batch: 'L2610', expiry: '2028-01-15' },
+      { id: 'DL-011', name: 'Cát Căn', category: 'Giải biểu - Thư cân', nature: 'Lương / Ngọt, cay - Tỳ, Vị', location: 'Tủ B - Ô 04', stockG: 1700, minStockG: 600, importPriceKg: 150000, exportPriceKg: 280000, batch: 'L2604', expiry: '2027-02-15' },
+      { id: 'DL-012', name: 'Khương Hoạt', category: 'Khu phong - Tán hàn', nature: 'Ôn / Cay, đắng - Bàng quang, Thận', location: 'Tủ B - Ô 05', stockG: 480, minStockG: 600, importPriceKg: 310000, exportPriceKg: 500000, batch: 'L2607', expiry: '2027-07-30' },
+      { id: 'DL-013', name: 'Quế Chi', category: 'Giải biểu - Ôn thông kinh mạch', nature: 'Ôn / Cay, ngọt - Tâm, Phế, Bàng quang', location: 'Tủ D - Ô 03', stockG: 1100, minStockG: 500, importPriceKg: 160000, exportPriceKg: 300000, batch: 'L2608', expiry: '2027-12-01' },
+      { id: 'DL-014', name: 'Kê Huyết Đằng', category: 'Hoạt huyết - Thư cân lạc', nature: 'Ôn / Đắng, ngọt - Can, Thận', location: 'Tủ C - Ô 05', stockG: 2600, minStockG: 900, importPriceKg: 140000, exportPriceKg: 260000, batch: 'L2609', expiry: '2027-10-10' },
+      { id: 'DL-015', name: 'Cẩu Tích', category: 'Bổ dương - Mạnh lưng gối', nature: 'Ôn / Đắng, ngọt - Can, Thận', location: 'Tủ C - Ô 06', stockG: 1900, minStockG: 700, importPriceKg: 130000, exportPriceKg: 250000, batch: 'L2608', expiry: '2027-08-20' },
+      { id: 'DL-016', name: 'Hồng Hoa', category: 'Hoạt huyết - Phá ứ', nature: 'Ôn / Cay - Tâm, Can', location: 'Tủ D - Ô 04', stockG: 420, minStockG: 500, importPriceKg: 490000, exportPriceKg: 780000, batch: 'L2603', expiry: '2027-01-30' },
+      { id: 'DL-017', name: 'Toan Táo Nhân', category: 'An thần - Dưỡng tâm', nature: 'Bình / Ngọt, chua - Tâm, Can, Đởm', location: 'Tủ D - Ô 06', stockG: 950, minStockG: 500, importPriceKg: 650000, exportPriceKg: 980000, batch: 'L2609', expiry: '2027-09-30' },
+      { id: 'DL-018', name: 'Ngải Cứu Khô', category: 'Ôn kinh - Chỉ huyết', nature: 'Ôn / Đắng, cay - Can, Tỳ, Thận', location: 'Tủ E - Ô 01', stockG: 4500, minStockG: 1500, importPriceKg: 95000, exportPriceKg: 180000, batch: 'L2611', expiry: '2027-11-30' }
+    ];
+
+    const DEFAULT_DISEASES = [
+      {
+        id: 'BENH-01',
+        name: 'Thoát vị đĩa đệm cột sống thắt lưng',
+        syndrome: 'Thể Phong Hàn Thấp tý kết hợp Can Thận hư',
+        formulaName: 'Độc Hoạt Tang Ký Sinh (Gia giảm)',
+        symptoms: 'Đau âm ỉ hoặc dữ dội vùng thắt lưng, lan xuống mông, tăng khi trời lạnh/ẩm, hạn chế cúi ngửa.',
+        principle: 'Khu phong tán hàn, trừ thấp chỉ thống, bổ ích Can Thận.',
+        usage: 'Sắc uống ngày 1 thang, chia 2 lần sau ăn 30 phút.',
+        items: [
+          { herbId: 'DL-003', grams: 12 },
+          { herbId: 'DL-004', grams: 16 },
+          { herbId: 'DL-001', grams: 16 },
+          { herbId: 'DL-002', grams: 12 },
+          { herbId: 'DL-005', grams: 12 },
+          { herbId: 'DL-006', grams: 8 },
+          { herbId: 'DL-007', grams: 12 },
+          { herbId: 'DL-008', grams: 12 },
+          { herbId: 'DL-010', grams: 6 }
+        ]
+      },
+      {
+        id: 'BENH-02',
+        name: 'Đau thần kinh tọa',
+        syndrome: 'Thể Khí trệ huyết ứ kinh Bàng quang / Đởm',
+        formulaName: 'Thân Thống Trục Ứ Thang (Gia giảm)',
+        symptoms: 'Đau buốt dọc mặt sau hoặc mặt ngoài đùi xuống cẳng chân, tê bì bàn chân, đi lại khó khăn.',
+        principle: 'Hoạt huyết hóa ứ, hành khí thông lạc, chỉ thống.',
+        usage: 'Sắc uống ngày 1 thang, uống ấm chia sáng - chiều.',
+        items: [
+          { herbId: 'DL-005', grams: 12 },
+          { herbId: 'DL-006', grams: 10 },
+          { herbId: 'DL-016', grams: 8 },
+          { herbId: 'DL-002', grams: 16 },
+          { herbId: 'DL-012', grams: 10 },
+          { herbId: 'DL-014', grams: 16 },
+          { herbId: 'DL-010', grams: 6 }
+        ]
+      },
+      {
+        id: 'BENH-03',
+        name: 'Thoái hóa đốt sống cổ - Đau cổ vai gáy',
+        syndrome: 'Thể Phong Hàn thấp phạm kinh Thái dương',
+        formulaName: 'Cát Căn Quyên Tý Thang',
+        symptoms: 'Cứng cổ gáy buổi sáng, đau mỏi lan lên chẩm hoặc xuống cánh tay, tê ngón tay.',
+        principle: 'Giải cơ thư cân, khu phong tán hàn, thông kinh hoạt lạc.',
+        usage: 'Sắc uống ngày 1 thang kết hợp chườm ấm cổ vai gáy.',
+        items: [
+          { herbId: 'DL-011', grams: 20 },
+          { herbId: 'DL-013', grams: 10 },
+          { herbId: 'DL-012', grams: 10 },
+          { herbId: 'DL-009', grams: 12 },
+          { herbId: 'DL-005', grams: 12 },
+          { herbId: 'DL-008', grams: 12 },
+          { herbId: 'DL-014', grams: 16 },
+          { herbId: 'DL-010', grams: 6 }
+        ]
+      },
+      {
+        id: 'BENH-04',
+        name: 'Mất ngủ, suy nhược thần kinh',
+        syndrome: 'Thể Tâm Tỳ lưỡng hư, huyết bất dưỡng tâm',
+        formulaName: 'Quy Tỳ Thang (Gia giảm)',
+        symptoms: 'Khó vào giấc, ngủ chập chờn hay mơ, mệt mỏi, hay quên, sắc mặt kém tươi.',
+        principle: 'Kiện tỳ dưỡng tâm, ích khí bổ huyết, an thần.',
+        usage: 'Sắc uống ngày 1 thang, uống buổi chiều và trước khi ngủ 1 giờ.',
+        items: [
+          { herbId: 'DL-009', grams: 16 },
+          { herbId: 'DL-005', grams: 12 },
+          { herbId: 'DL-017', grams: 16 },
+          { herbId: 'DL-008', grams: 12 },
+          { herbId: 'DL-010', grams: 6 }
+        ]
+      }
+    ];
+
+    const DEFAULT_TRANSACTIONS = [
+      {
+        id: 'PN-261201',
+        date: '2026-12-01',
+        type: 'import',
+        partner: 'Công ty Dược Liệu Miền Bắc',
+        note: 'Nhập bổ sung hàng đầu tháng 12',
+        items: [
+          { herbId: 'DL-001', herbName: 'Đỗ Trọng', qtyG: 2000, unitPriceKg: 320000, costPriceKg: 320000 },
+          { herbId: 'DL-005', herbName: 'Đương Quy', qtyG: 1500, unitPriceKg: 380000, costPriceKg: 380000 },
+          { herbId: 'DL-014', herbName: 'Kê Huyết Đằng', qtyG: 2000, unitPriceKg: 140000, costPriceKg: 140000 }
+        ],
+        totalAmount: 1490000,
+        totalProfit: 0
+      },
+      {
+        id: 'KD-261202',
+        date: '2026-12-02',
+        type: 'prescription',
+        partner: 'BN. Nguyễn Văn Hùng (10 thang)',
+        diseaseName: 'Thoát vị đĩa đệm cột sống thắt lưng',
+        note: 'Cắt 10 thang Độc Hoạt Tang Ký Sinh',
+        items: [
+          { herbId: 'DL-003', herbName: 'Độc Hoạt', qtyG: 120, unitPriceKg: 460000, costPriceKg: 280000 },
+          { herbId: 'DL-004', herbName: 'Tang Ký Sinh', qtyG: 160, unitPriceKg: 350000, costPriceKg: 190000 },
+          { herbId: 'DL-001', herbName: 'Đỗ Trọng', qtyG: 160, unitPriceKg: 520000, costPriceKg: 320000 },
+          { herbId: 'DL-002', herbName: 'Ngưu Tất', qtyG: 120, unitPriceKg: 420000, costPriceKg: 240000 }
+        ],
+        totalAmount: 244800,
+        totalProfit: 97600
+      },
+      {
+        id: 'PX-261203',
+        date: '2026-12-03',
+        type: 'export',
+        partner: 'Khách lẻ - Ngâm chân & Xông',
+        note: 'Xuất bán ngải cứu khô & kê huyết đằng',
+        items: [
+          { herbId: 'DL-018', herbName: 'Ngải Cứu Khô', qtyG: 1000, unitPriceKg: 180000, costPriceKg: 95000 },
+          { herbId: 'DL-014', herbName: 'Kê Huyết Đằng', qtyG: 500, unitPriceKg: 260000, costPriceKg: 140000 }
+        ],
+        totalAmount: 310000,
+        totalProfit: 145000
+      }
+    ];
+
+    const DEFAULT_PRODUCTS = [
+      { id: 'TP-001', name: 'Thảo Dược Ngâm Chân Bách Kiện Tán', category: 'Thuốc ngâm / Chườm', unit: 'Hộp', spec: 'Hộp 10 gói x 30g', indication: 'Lưu thông khí huyết, giảm tê bì chân tay, hỗ trợ ngủ ngon', location: 'Kệ TP-01', stock: 42, minStock: 15, importPrice: 85000, exportPrice: 185000, batch: 'TP2610', expiry: '2027-10-30' },
+      { id: 'TP-002', name: 'Ngải Cứu Điếu Phúc Hoàn', category: 'Ngải cứu / Cứu ngải', unit: 'Hộp', spec: 'Hộp 10 điếu đại', indication: 'Ôn kinh tán hàn, cứu huyệt giảm đau mỏi cổ vai gáy & thắt lưng', location: 'Kệ TP-02', stock: 35, minStock: 12, importPrice: 45000, exportPrice: 95000, batch: 'TP2611', expiry: '2028-01-15' },
+      { id: 'TP-003', name: 'Túi Chườm Thảo Dược Cổ Vai Gáy', category: 'Thuốc ngâm / Chườm', unit: 'Túi', spec: 'Túi 800g (Ngải cứu, Quế chi, Gừng, Thiên niên kiện)', indication: 'Chườm nóng thư giãn cơ cổ vai gáy, giảm co cứng cơ', location: 'Kệ TP-03', stock: 8, minStock: 10, importPrice: 140000, exportPrice: 280000, batch: 'TP2609', expiry: '2027-09-20' },
+      { id: 'TP-004', name: 'Hoàn Cốt Thống Phúc Hoàn', category: 'Thuốc hoàn / Viên', unit: 'Lọ', spec: 'Lọ 60 viên hoàn cứng', indication: 'Bổ Can Thận, mạnh gân cốt, hỗ trợ thoát vị đĩa đệm & đau thần kinh tọa', location: 'Kệ TP-04', stock: 24, minStock: 10, importPrice: 160000, exportPrice: 350000, batch: 'TP2608', expiry: '2027-08-30' },
+      { id: 'TP-005', name: 'Cao Xoa Bóp Thảo Mộc Xương Khớp', category: 'Cao / Dầu xoa', unit: 'Lọ', spec: 'Lọ thủy tinh 50ml', indication: 'Hoạt huyết tiêu sưng, giảm đau khớp gối và vùng thắt lưng', location: 'Kệ TP-05', stock: 19, minStock: 8, importPrice: 65000, exportPrice: 150000, batch: 'TP2607', expiry: '2027-02-20' },
+      { id: 'TP-006', name: 'Trà Thảo Mộc An Thần Dưỡng Tâm', category: 'Trà thảo mộc', unit: 'Hộp', spec: 'Hộp 20 túi lọc', indication: 'Dưỡng tâm an thần, hỗ trợ người mất ngủ, căng thẳng', location: 'Kệ TP-06', stock: 14, minStock: 10, importPrice: 55000, exportPrice: 125000, batch: 'TP2611', expiry: '2027-11-30' }
+    ];
+
+    let state = {
+      herbs: [],
+      products: [],
+      diseases: [],
+      transactions: [],
+      activeTab: 'dashboard'
+    };
+
+    let chartCategoryInstance = null;
+    let chartCashflowInstance = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.herbs) && Array.isArray(parsed.diseases) && Array.isArray(parsed.transactions)) {
+            state.herbs = parsed.herbs;
+            state.products = Array.isArray(parsed.products) ? parsed.products : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+            state.diseases = parsed.diseases;
+            state.transactions = parsed.transactions;
+            return;
+          }
+        }
+      } catch (e) {}
+      state.herbs = JSON.parse(JSON.stringify(DEFAULT_HERBS));
+      state.products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+      state.diseases = JSON.parse(JSON.stringify(DEFAULT_DISEASES));
+      state.transactions = JSON.parse(JSON.stringify(DEFAULT_TRANSACTIONS));
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          herbs: state.herbs,
+          products: state.products,
+          diseases: state.diseases,
+          transactions: state.transactions
+        }));
+      } catch (e) {}
+    }
+
+    // ===========================
+    // 2. HELPERS
+    // ===========================
+    const fmtVND = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + ' đ';
+    const fmtNum = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0));
+    const fmtWeight = (g) => g >= 1000 ? `${(g / 1000).toFixed(2).replace(/\.00$/, '')} kg (${fmtNum(g)}g)` : `${fmtNum(g)} g`;
+
+    function daysUntil(dateStr) {
+      if (!dateStr) return 9999;
+      const now = new Date('2026-12-04T00:00:00');
+      const target = new Date(dateStr + 'T00:00:00');
+      return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+    }
+
+    function getHerbStatus(h) {
+      const days = daysUntil(h.expiry);
+      if (h.stockG <= 0) return { key: 'out', label: 'Hết hàng', cls: 'bg-rose-100 text-rose-700' };
+      if (h.stockG < h.minStockG) return { key: 'low', label: 'Sắp hết', cls: 'bg-amber-100 text-amber-800' };
+      if (days <= 90) return { key: 'expiring', label: `Cận hạn (${days}d)`, cls: 'bg-orange-100 text-orange-800' };
+      return { key: 'ok', label: 'Đủ hàng', cls: 'bg-emerald-100 text-emerald-800' };
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-900 text-white border-rose-700'
+        : type === 'warning'
+          ? 'bg-amber-800 text-white border-amber-600'
+          : 'bg-emerald-900 text-white border-emerald-700';
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center justify-between gap-3 transition-all ${colors}`;
+      el.innerHTML = `<span>${msg}</span><button class="opacity-75 hover:opacity-100 cursor-pointer" onclick="this.parentElement.remove()">✕</button>`;
+      container.appendChild(el);
+      setTimeout(() => { if (el.parentElement) el.remove(); }, 3500);
+    }
+
+    function openModal(html) {
+      const backdrop = document.getElementById('modalBackdrop');
+      const content = document.getElementById('modalContent');
+      content.innerHTML = html;
+      backdrop.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+      document.getElementById('modalContent').innerHTML = '';
+    }
+
+    // ===========================
+    // 3. RENDER ALL VIEWS
+    // ===========================
+    function getProductStatus(p) {
+      const days = daysUntil(p.expiry);
+      if (p.stock <= 0) return { key: 'out', label: 'Hết hàng', cls: 'bg-rose-100 text-rose-700' };
+      if (p.stock < p.minStock) return { key: 'low', label: 'Sắp hết', cls: 'bg-amber-100 text-amber-800' };
+      if (days <= 90) return { key: 'expiring', label: `Cận hạn (${days}d)`, cls: 'bg-orange-100 text-orange-800' };
+      return { key: 'ok', label: 'Đủ hàng', cls: 'bg-emerald-100 text-emerald-800' };
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderHerbs();
+      renderProducts();
+      renderTransactions();
+      renderDiseases();
+      lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      const totalHerbs = state.herbs.length;
+      const totalStockG = state.herbs.reduce((s, h) => s + h.stockG, 0);
+      const herbImportVal = state.herbs.reduce((s, h) => s + (h.stockG / 1000) * h.importPriceKg, 0);
+      const herbExportVal = state.herbs.reduce((s, h) => s + (h.stockG / 1000) * h.exportPriceKg, 0);
+      const prodImportVal = state.products.reduce((s, p) => s + p.stock * p.importPrice, 0);
+      const prodExportVal = state.products.reduce((s, p) => s + p.stock * p.exportPrice, 0);
+      const totalImportVal = herbImportVal + prodImportVal;
+      const totalExportVal = herbExportVal + prodExportVal;
+      const alertHerbs = state.herbs.filter(h => h.stockG <= 0 || h.stockG < h.minStockG || daysUntil(h.expiry) <= 90);
+      const alertProds = state.products.filter(p => p.stock <= 0 || p.stock < p.minStock || daysUntil(p.expiry) <= 90);
+      const totalRevenue = state.transactions.filter(t => t.type === 'export' || t.type === 'prescription').reduce((s, t) => s + t.totalAmount, 0);
+      const totalProfit = state.transactions.filter(t => t.type === 'export' || t.type === 'prescription').reduce((s, t) => s + (t.totalProfit || 0), 0);
+
+      document.getElementById('kpiCards').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Tổng vị thuốc đang quản lý</span>
+            <i data-lucide="sprout" class="w-4 h-4 text-emerald-700"></i>
+          </div>
+          <div class="text-2xl font-bold text-slate-900">${totalHerbs} <span class="text-sm font-normal text-slate-500">vị</span> • ${state.products.length} <span class="text-sm font-normal text-slate-500">TP</span></div>
+          <div class="text-xs text-emerald-700 mt-1">Vị thuốc: ${(totalStockG / 1000).toFixed(1)} kg • Thành phẩm: ${state.products.reduce((s,p)=>s+p.stock,0)} đv</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Giá trị tồn kho (Giá nhập)</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-blue-600"></i>
+          </div>
+          <div class="text-2xl font-bold text-slate-900">${fmtVND(totalImportVal)}</div>
+          <div class="text-xs text-slate-500 mt-1">Giá trị xuất dự kiến: ${fmtVND(totalExportVal)}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Doanh thu xuất &amp; kê đơn</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div class="text-2xl font-bold text-emerald-800">${fmtVND(totalRevenue)}</div>
+          <div class="text-xs text-emerald-700 mt-1">Lãi gộp ước tính: ${fmtVND(totalProfit)}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Cảnh báo tồn thấp / cận hạn</span>
+            <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <div class="text-2xl font-bold ${(alertHerbs.length + alertProds.length) > 0 ? 'text-amber-700' : 'text-emerald-700'}">${alertHerbs.length + alertProds.length} <span class="text-sm font-normal text-slate-500">mục</span></div>
+          <div class="text-xs text-slate-500 mt-1">${state.diseases.length} bệnh lý &amp; bài thuốc sẵn sàng</div>
+        </div>
+      `;
+
+      const alertBody = document.getElementById('alertTableBody');
+      if (alertHerbs.length === 0 && alertProds.length === 0) {
+        alertBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500">Tất cả vị thuốc và thành phẩm đều đủ định mức và còn hạn sử dụng an toàn.</td></tr>`;
+      } else {
+        const herbRows = alertHerbs.map(h => {
+          const st = getHerbStatus(h);
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-medium text-slate-900">${h.name} <span class="text-xs text-slate-400">(${h.id})</span></td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${h.category}</td>
+              <td class="py-2.5 px-3 text-right font-semibold ${h.stockG < h.minStockG ? 'text-rose-600' : 'text-slate-800'}">${fmtWeight(h.stockG)}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">${fmtWeight(h.minStockG)}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${h.expiry || '-'}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ${st.cls}">${st.label}</span></td>
+              <td class="py-2.5 px-3 text-right">
+                <button onclick="openTransactionModal('import', '${h.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-medium cursor-pointer">Nhập thêm</button>
+              </td>
+            </tr>
+          `;
+        });
+        const prodRows = alertProds.map(p => {
+          const st = getProductStatus(p);
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-medium text-slate-900">${p.name} <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px]">Thành phẩm</span></td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${p.category}</td>
+              <td class="py-2.5 px-3 text-right font-semibold ${p.stock < p.minStock ? 'text-rose-600' : 'text-slate-800'}">${fmtNum(p.stock)} ${p.unit}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">${fmtNum(p.minStock)} ${p.unit}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${p.expiry || '-'}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ${st.cls}">${st.label}</span></td>
+              <td class="py-2.5 px-3 text-right">
+                <button onclick="openProductTxModal('import', '${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-medium cursor-pointer">Nhập thêm</button>
+              </td>
+            </tr>
+          `;
+        });
+        alertBody.innerHTML = [...herbRows, ...prodRows].join('');
+      }
+
+      renderCharts();
+    }
+
+    function renderCharts() {
+      const catMap = {};
+      state.herbs.forEach(h => {
+        const shortCat = h.category.split('-')[0].trim();
+        catMap[shortCat] = (catMap[shortCat] || 0) + (h.stockG / 1000) * h.importPriceKg;
+      });
+      const catLabels = Object.keys(catMap);
+      const catData = Object.values(catMap);
+
+      const ctx1 = document.getElementById('chartCategory').getContext('2d');
+      if (chartCategoryInstance) chartCategoryInstance.destroy();
+      chartCategoryInstance = new Chart(ctx1, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels,
+          datasets: [{
+            data: catData,
+            backgroundColor: ['#14532d', '#15803d', '#22c55e', '#d97706', '#0284c7', '#7c3aed', '#db2777', '#64748b'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } }
+          }
+        }
+      });
+
+      const recentTx = [...state.transactions].slice(0, 8).reverse();
+      const txLabels = recentTx.map(t => `${t.id} (${t.date.slice(5)})`);
+      const importSeries = recentTx.map(t => t.type === 'import' ? t.totalAmount : 0);
+      const exportSeries = recentTx.map(t => (t.type === 'export' || t.type === 'prescription') ? t.totalAmount : 0);
+
+      const ctx2 = document.getElementById('chartCashflow').getContext('2d');
+      if (chartCashflowInstance) chartCashflowInstance.destroy();
+      chartCashflowInstance = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: txLabels,
+          datasets: [
+            { label: 'Tiền nhập kho', data: importSeries, backgroundColor: '#64748b', borderRadius: 6 },
+            { label: 'Doanh thu xuất/kê đơn', data: exportSeries, backgroundColor: '#15803d', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => (v / 1000) + 'k' } }
+          },
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+      });
+    }
+
+    function renderHerbs() {
+      const q = document.getElementById('herbSearch').value.trim().toLowerCase();
+      const catFilter = document.getElementById('herbCategoryFilter').value;
+      const stFilter = document.getElementById('herbStatusFilter').value;
+
+      const catSelect = document.getElementById('herbCategoryFilter');
+      const currentVal = catSelect.value;
+      const categories = [...new Set(state.herbs.map(h => h.category))].sort();
+      catSelect.innerHTML = `<option value="">Tất cả nhóm công năng</option>` +
+        categories.map(c => `<option value="${c}" ${c === currentVal ? 'selected' : ''}>${c}</option>`).join('');
+
+      const filtered = state.herbs.filter(h => {
+        const matchQ = !q || [h.name, h.id, h.category, h.nature, h.location].some(v => (v || '').toLowerCase().includes(q));
+        const matchCat = !catFilter || h.category === catFilter;
+        const st = getHerbStatus(h).key;
+        const matchSt = !stFilter || st === stFilter;
+        return matchQ && matchCat && matchSt;
+      });
+
+      const tbody = document.getElementById('herbTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">Không tìm thấy vị thuốc phù hợp.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(h => {
+        const st = getHerbStatus(h);
+        const margin = h.exportPriceKg > 0 ? Math.round(((h.exportPriceKg - h.importPriceKg) / h.exportPriceKg) * 100) : 0;
+        return `
+          <tr class="hover:bg-emerald-50/40 transition">
+            <td class="py-3 px-3">
+              <div class="font-semibold text-slate-900">${h.name}</div>
+              <div class="text-xs text-slate-500">${h.id} • ${h.nature || '-'}</div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="text-xs font-medium text-emerald-900">${h.category}</div>
+              <div class="text-xs text-slate-500">${h.location || 'Chưa xếp tủ'}</div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-bold ${h.stockG < h.minStockG ? 'text-rose-600' : 'text-slate-900'}">${fmtNum(h.stockG)} g</div>
+              <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-medium ${st.cls}">${st.label}</span>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-medium text-slate-800">${fmtVND(h.importPriceKg)}</div>
+              <div class="text-[11px] text-slate-400">${fmtNum(h.importPriceKg / 1000)} đ/g</div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-medium text-emerald-800">${fmtVND(h.exportPriceKg)}</div>
+              <div class="text-[11px] text-slate-400">${fmtNum(h.exportPriceKg / 1000)} đ/g</div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-xs font-semibold">${margin}%</span>
+            </td>
+            <td class="py-3 px-3 text-xs text-slate-600">
+              <div>Lô: ${h.batch || '-'}</div>
+              <div>HSD: ${h.expiry || '-'}</div>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button onclick="openStockAdjustModal('${h.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer" title="Kiểm kê / Điều chỉnh tồn">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+              </button>
+              <button onclick="openHerbModal('${h.id}')" class="p-1.5 rounded-lg hover:bg-emerald-100 text-emerald-700 cursor-pointer" title="Sửa vị thuốc &amp; giá">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="confirmDeleteHerb('${h.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 cursor-pointer" title="Xóa vị thuốc">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTransactions() {
+      const q = document.getElementById('txSearch').value.trim().toLowerCase();
+      const typeFilter = document.getElementById('txTypeFilter').value;
+
+      const totalImp = state.transactions.filter(t => t.type === 'import').reduce((s, t) => s + t.totalAmount, 0);
+      const totalExp = state.transactions.filter(t => t.type === 'export' || t.type === 'prescription').reduce((s, t) => s + t.totalAmount, 0);
+      const totalProf = state.transactions.filter(t => t.type === 'export' || t.type === 'prescription').reduce((s, t) => s + (t.totalProfit || 0), 0);
+
+      document.getElementById('txSummaryCards').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">Tổng chi phí nhập kho</div>
+          <div class="text-xl font-bold text-slate-900 mt-1">${fmtVND(totalImp)}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">Tổng doanh thu xuất &amp; kê đơn</div>
+          <div class="text-xl font-bold text-emerald-800 mt-1">${fmtVND(totalExp)}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">Tổng lãi gộp từ xuất kho</div>
+          <div class="text-xl font-bold text-amber-700 mt-1">${fmtVND(totalProf)}</div>
+        </div>
+      `;
+
+      const filtered = state.transactions.filter(t => {
+        const matchQ = !q || [t.id, t.partner, t.note, t.diseaseName || ''].some(v => v.toLowerCase().includes(q));
+        const matchType = !typeFilter || t.type === typeFilter;
+        return matchQ && matchType;
+      });
+
+      const tbody = document.getElementById('txTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">Chưa có giao dịch nào phù hợp.</td></tr>`;
+        return;
+      }
+
+      const typeBadge = {
+        import: '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Nhập kho</span>',
+        export: '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Xuất bán lẻ</span>',
+        prescription: '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Xuất đơn bệnh</span>',
+        adjust: '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">Kiểm kê</span>'
+      };
+
+      tbody.innerHTML = filtered.map(t => {
+        const summaryItems = t.items.slice(0, 3).map(i => `${i.herbName} (${fmtNum(i.qtyG)}${i.unitLabel || 'g'})`).join(', ') +
+          (t.items.length > 3 ? ` +${t.items.length - 3} mục` : '');
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-3">
+              <div class="font-semibold text-slate-900">${t.id}</div>
+              <div class="text-xs text-slate-500">${t.date}</div>
+            </td>
+            <td class="py-3 px-3">${typeBadge[t.type] || t.type}</td>
+            <td class="py-3 px-3">
+              <div class="font-medium text-slate-800">${t.partner}</div>
+              ${t.diseaseName ? `<div class="text-xs text-emerald-700">${t.diseaseName}</div>` : ''}
+            </td>
+            <td class="py-3 px-3 text-xs text-slate-600 max-w-xs">${summaryItems}</td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-900">${fmtVND(t.totalAmount)}</td>
+            <td class="py-3 px-3 text-right text-emerald-700 font-medium">${t.totalProfit ? fmtVND(t.totalProfit) : '-'}</td>
+            <td class="py-3 px-3 text-right">
+              <button onclick="openTxDetailModal('${t.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium cursor-pointer">Chi tiết</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function calcFormulaMetrics(disease, numThang = 1) {
+      let totalG = 0, cost = 0, price = 0;
+      const missing = [];
+      disease.items.forEach(it => {
+        const h = state.herbs.find(x => x.id === it.herbId);
+        const needG = it.grams * numThang;
+        totalG += needG;
+        if (h) {
+          cost += (needG / 1000) * h.importPriceKg;
+          price += (needG / 1000) * h.exportPriceKg;
+          if (h.stockG < needG) missing.push(`${h.name} (thiếu ${fmtNum(needG - h.stockG)}g)`);
+        } else {
+          missing.push(`${it.herbId} (không có trong kho)`);
+        }
+      });
+      return { totalG, cost, price, profit: price - cost, missing };
+    }
+
+    function renderDiseases() {
+      const q = document.getElementById('diseaseSearch').value.trim().toLowerCase();
+      const filtered = state.diseases.filter(d => {
+        const herbNames = d.items.map(i => (state.herbs.find(h => h.id === i.herbId)?.name || '')).join(' ');
+        return !q || [d.name, d.syndrome, d.formulaName, d.symptoms, herbNames].some(v => (v || '').toLowerCase().includes(q));
+      });
+
+      const grid = document.getElementById('diseaseGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">Chưa có bệnh lý nào khớp từ khóa.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(d => {
+        const m = calcFormulaMetrics(d, 1);
+        const stockBadge = m.missing.length === 0
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Đủ vị thuốc</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Thiếu ${m.missing.length} vị</span>`;
+
+        const chips = d.items.map(it => {
+          const h = state.herbs.find(x => x.id === it.herbId);
+          const low = !h || h.stockG < it.grams;
+          return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs border ${low ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-slate-50 border-slate-200 text-slate-700'}">${h ? h.name : it.herbId}: <b>${it.grams}g</b></span>`;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-bold text-emerald-950">${d.name}</h3>
+                  <p class="text-xs font-medium text-emerald-700">${d.syndrome}</p>
+                </div>
+                ${stockBadge}
+              </div>
+              <div class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 space-y-1">
+                <div><span class="font-semibold text-slate-800">Bài thuốc:</span> ${d.formulaName}</div>
+                <div><span class="font-semibold text-slate-800">Triệu chứng:</span> ${d.symptoms}</div>
+                <div><span class="font-semibold text-slate-800">Pháp trị:</span> ${d.principle}</div>
+              </div>
+              <div>
+                <div class="text-xs font-semibold text-slate-700 mb-1.5">Thành phần 1 thang (${m.totalG}g):</div>
+                <div class="flex flex-wrap gap-1.5">${chips}</div>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs text-slate-600">
+                Vốn: <b>${fmtVND(m.cost)}</b> • Xuất: <b class="text-emerald-800">${fmtVND(m.price)}</b>/thang
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openDiseaseModal('${d.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium cursor-pointer">Sửa</button>
+                <button onclick="confirmDeleteDisease('${d.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-medium cursor-pointer">Xóa</button>
+                <button onclick="openPrescribeModal('${d.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-medium cursor-pointer">Kê đơn &amp; Trừ kho</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ===========================
+    // 4. MODALS & CRUD ACTIONS
+    // ===========================
+    function openHerbModal(herbId = null) {
+      const h = herbId ? state.herbs.find(x => x.id === herbId) : null;
+      const nextId = `DL-${String(state.herbs.length + 1).padStart(3, '0')}`;
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">${h ? 'Chỉnh sửa vị thuốc' : 'Thêm vị thuốc mới'}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+        </div>
+        <form id="herbForm" class="p-5 overflow-y-auto space-y-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Mã vị</label>
+              <input name="id" value="${h ? h.id : nextId}" ${h ? 'readonly class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-100"' : 'required class="w-full px-3 py-2 border border-slate-200 rounded-xl"'} />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tên vị thuốc *</label>
+              <input name="name" required value="${h ? h.name : ''}" placeholder="VD: Đỗ Trọng, Thiên Ma..." class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nhóm công năng *</label>
+              <input name="category" required value="${h ? h.category : 'Bổ dương - Mạnh gân cốt'}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tính vị - Quy kinh</label>
+              <input name="nature" value="${h ? h.nature : ''}" placeholder="VD: Ôn / Ngọt - Can, Thận" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tồn kho hiện tại (g) *</label>
+              <input name="stockG" type="number" min="0" required value="${h ? h.stockG : 1000}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Định mức tối thiểu (g) *</label>
+              <input name="minStockG" type="number" min="0" required value="${h ? h.minStockG : 500}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Vị trí tủ thuốc</label>
+              <input name="location" value="${h ? h.location : ''}" placeholder="VD: Tủ A - Ô 01" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Giá nhập (VNĐ / kg) *</label>
+              <input name="importPriceKg" type="number" min="0" step="1000" required value="${h ? h.importPriceKg : 200000}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Giá xuất (VNĐ / kg) *</label>
+              <input name="exportPriceKg" type="number" min="0" step="1000" required value="${h ? h.exportPriceKg : 350000}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Số lô</label>
+              <input name="batch" value="${h ? h.batch : 'L2612'}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Hạn sử dụng</label>
+              <input name="expiry" type="date" value="${h ? h.expiry : '2027-12-31'}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-medium cursor-pointer">${h ? 'Lưu thay đổi' : 'Thêm vị thuốc'}</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('herbForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const obj = {
+          id: fd.get('id').trim(),
+          name: fd.get('name').trim(),
+          category: fd.get('category').trim(),
+          nature: fd.get('nature').trim(),
+          location: fd.get('location').trim(),
+          stockG: Number(fd.get('stockG')),
+          minStockG: Number(fd.get('minStockG')),
+          importPriceKg: Number(fd.get('importPriceKg')),
+          exportPriceKg: Number(fd.get('exportPriceKg')),
+          batch: fd.get('batch').trim(),
+          expiry: fd.get('expiry')
+        };
+        if (h) {
+          Object.assign(h, obj);
+          showToast(`Đã cập nhật vị thuốc ${obj.name}`);
+        } else {
+          if (state.herbs.some(x => x.id === obj.id)) {
+            showToast('Mã vị thuốc đã tồn tại!', 'error');
+            return;
+          }
+          state.herbs.unshift(obj);
+          showToast(`Đã thêm vị thuốc ${obj.name}`);
+        }
+        saveState();
+        closeModal();
+        renderAll();
+      });
+    }
+
+    function confirmDeleteHerb(herbId) {
+      const h = state.herbs.find(x => x.id === herbId);
+      if (!h) return;
+      openModal(`
+        <div class="p-5 space-y-4">
+          <h3 class="font-bold text-slate-900 text-base">Xác nhận xóa vị thuốc</h3>
+          <p class="text-sm text-slate-600">Bạn có chắc muốn xóa <b>${h.name} (${h.id})</b> khỏi kho dược liệu? Thao tác này không thể hoàn tác.</p>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm cursor-pointer">Hủy</button>
+            <button id="btnConfirmDelHerb" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium cursor-pointer">Xóa ngay</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('btnConfirmDelHerb').addEventListener('click', () => {
+        state.herbs = state.herbs.filter(x => x.id !== herbId);
+        saveState();
+        closeModal();
+        renderAll();
+        showToast(`Đã xóa vị thuốc ${h.name}`, 'warning');
+      });
+    }
+
+    function openStockAdjustModal(herbId) {
+      const h = state.herbs.find(x => x.id === herbId);
+      if (!h) return;
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">Kiểm kê &amp; Điều chỉnh tồn: ${h.name}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+        </div>
+        <form id="adjustForm" class="p-5 space-y-3 text-sm">
+          <div class="bg-slate-50 p-3 rounded-xl text-xs text-slate-600">
+            Tồn trên sổ sách hiện tại: <b class="text-slate-900">${fmtWeight(h.stockG)}</b>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Số lượng thực tế sau kiểm kê (gram) *</label>
+            <input name="actualG" type="number" min="0" required value="${h.stockG}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Lý do điều chỉnh</label>
+            <input name="reason" value="Kiểm kê định kỳ / hao hụt tự nhiên" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+          <div class="pt-3 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 cursor-pointer">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-medium cursor-pointer">Cập nhật tồn kho</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('adjustForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const actualG = Number(fd.get('actualG'));
+        const diff = actualG - h.stockG;
+        if (diff === 0) {
+          closeModal();
+          return;
+        }
+        h.stockG = actualG;
+        state.transactions.unshift({
+          id: `KK-${Date.now().toString().slice(-6)}`,
+          date: '2026-12-04',
+          type: 'adjust',
+          partner: fd.get('reason').trim() || 'Kiểm kê kho',
+          note: `Điều chỉnh ${diff > 0 ? '+' : ''}${fmtNum(diff)}g`,
+          items: [{ herbId: h.id, herbName: h.name, qtyG: Math.abs(diff), unitPriceKg: h.importPriceKg, costPriceKg: h.importPriceKg }],
+          totalAmount: Math.round((Math.abs(diff) / 1000) * h.importPriceKg),
+          totalProfit: 0
+        });
+        saveState();
+        closeModal();
+        renderAll();
+        showToast(`Đã điều chỉnh tồn kho ${h.name} thành ${fmtNum(actualG)}g`);
+      });
+    }
+
+
+    // ===========================
+    // 4B. FINISHED PRODUCTS (THÀNH PHẨM)
+    // ===========================
+    function renderProducts() {
+      const q = document.getElementById('productSearch').value.trim().toLowerCase();
+      const catFilter = document.getElementById('productCategoryFilter').value;
+      const stFilter = document.getElementById('productStatusFilter').value;
+
+      const catSelect = document.getElementById('productCategoryFilter');
+      const currentVal = catSelect.value;
+      const categories = [...new Set(state.products.map(p => p.category))].sort();
+      catSelect.innerHTML = `<option value="">Tất cả dạng bào chế</option>` +
+        categories.map(c => `<option value="${c}" ${c === currentVal ? 'selected' : ''}>${c}</option>`).join('');
+
+      const filtered = state.products.filter(p => {
+        const matchQ = !q || [p.name, p.id, p.category, p.spec, p.indication, p.location].some(v => (v || '').toLowerCase().includes(q));
+        const matchCat = !catFilter || p.category === catFilter;
+        const st = getProductStatus(p).key;
+        const matchSt = !stFilter || st === stFilter;
+        return matchQ && matchCat && matchSt;
+      });
+
+      const tbody = document.getElementById('productTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">Không tìm thấy thuốc thành phẩm phù hợp.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const st = getProductStatus(p);
+        const margin = p.exportPrice > 0 ? Math.round(((p.exportPrice - p.importPrice) / p.exportPrice) * 100) : 0;
+        return `
+          <tr class="hover:bg-emerald-50/40 transition">
+            <td class="py-3 px-3">
+              <div class="font-semibold text-slate-900">${p.name}</div>
+              <div class="text-xs text-slate-500">${p.id} • ${p.spec || '-'}</div>
+            </td>
+            <td class="py-3 px-3 max-w-xs">
+              <div class="text-xs font-medium text-emerald-900">${p.category} • <span class="text-slate-500 font-normal">${p.location || '-'}</span></div>
+              <div class="text-xs text-slate-500 truncate" title="${p.indication || ''}">${p.indication || '-'}</div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-bold ${p.stock < p.minStock ? 'text-rose-600' : 'text-slate-900'}">${fmtNum(p.stock)} ${p.unit}</div>
+              <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-medium ${st.cls}">${st.label}</span>
+            </td>
+            <td class="py-3 px-3 text-right font-medium text-slate-800">${fmtVND(p.importPrice)}<span class="text-[11px] text-slate-400">/${p.unit}</span></td>
+            <td class="py-3 px-3 text-right font-medium text-emerald-800">${fmtVND(p.exportPrice)}<span class="text-[11px] text-slate-400">/${p.unit}</span></td>
+            <td class="py-3 px-3 text-right">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-xs font-semibold">${margin}%</span>
+            </td>
+            <td class="py-3 px-3 text-xs text-slate-600">
+              <div>Lô: ${p.batch || '-'}</div>
+              <div>HSD: ${p.expiry || '-'}</div>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button onclick="openProductTxModal('export', '${p.id}')" class="p-1.5 rounded-lg hover:bg-amber-100 text-amber-700 cursor-pointer" title="Xuất bán nhanh">
+                <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+              </button>
+              <button onclick="openProductModal('${p.id}')" class="p-1.5 rounded-lg hover:bg-emerald-100 text-emerald-700 cursor-pointer" title="Sửa thành phẩm">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="confirmDeleteProduct('${p.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 cursor-pointer" title="Xóa thành phẩm">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openProductModal(productId = null) {
+      const p = productId ? state.products.find(x => x.id === productId) : null;
+      const nextId = `TP-${String(state.products.length + 1).padStart(3, '0')}`;
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">${p ? 'Chỉnh sửa Thuốc Thành Phẩm' : 'Thêm Thuốc Thành Phẩm Mới'}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+        </div>
+        <form id="productForm" class="p-5 overflow-y-auto space-y-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Mã SP</label>
+              <input name="id" value="${p ? p.id : nextId}" ${p ? 'readonly class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-100"' : 'required class="w-full px-3 py-2 border border-slate-200 rounded-xl"'} />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tên thuốc thành phẩm *</label>
+              <input name="name" required value="${p ? p.name : ''}" placeholder="VD: Bách Kiện Tán, Hoàn Cốt Thống..." class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Dạng bào chế *</label>
+              <input name="category" required value="${p ? p.category : 'Thuốc hoàn / Viên'}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Đơn vị tính *</label>
+              <input name="unit" required value="${p ? p.unit : 'Hộp'}" placeholder="Hộp, Lọ, Túi..." class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Quy cách đóng gói</label>
+              <input name="spec" value="${p ? p.spec : ''}" placeholder="VD: Lọ 60 viên" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Công dụng / Chỉ định</label>
+            <input name="indication" value="${p ? p.indication : ''}" placeholder="Công dụng chính..." class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tồn kho hiện tại *</label>
+              <input name="stock" type="number" min="0" required value="${p ? p.stock : 20}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Định mức tối thiểu *</label>
+              <input name="minStock" type="number" min="0" required value="${p ? p.minStock : 10}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Vị trí kệ</label>
+              <input name="location" value="${p ? p.location : 'Kệ TP-01'}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Giá nhập / ĐV (VNĐ) *</label>
+              <input name="importPrice" type="number" min="0" step="1000" required value="${p ? p.importPrice : 80000}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Giá bán / ĐV (VNĐ) *</label>
+              <input name="exportPrice" type="number" min="0" step="1000" required value="${p ? p.exportPrice : 180000}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Số lô</label>
+              <input name="batch" value="${p ? p.batch : 'TP2612'}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Hạn sử dụng</label>
+              <input name="expiry" type="date" value="${p ? p.expiry : '2027-12-31'}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 cursor-pointer">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-medium cursor-pointer">${p ? 'Lưu thay đổi' : 'Thêm thành phẩm'}</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('productForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const obj = {
+          id: fd.get('id').trim(),
+          name: fd.get('name').trim(),
+          category: fd.get('category').trim(),
+          unit: fd.get('unit').trim(),
+          spec: fd.get('spec').trim(),
+          indication: fd.get('indication').trim(),
+          location: fd.get('location').trim(),
+          stock: Number(fd.get('stock')),
+          minStock: Number(fd.get('minStock')),
+          importPrice: Number(fd.get('importPrice')),
+          exportPrice: Number(fd.get('exportPrice')),
+          batch: fd.get('batch').trim(),
+          expiry: fd.get('expiry')
+        };
+        if (p) {
+          Object.assign(p, obj);
+          showToast(`Đã cập nhật ${obj.name}`);
+        } else {
+          if (state.products.some(x => x.id === obj.id)) {
+            showToast('Mã thành phẩm đã tồn tại!', 'error');
+            return;
+          }
+          state.products.unshift(obj);
+          showToast(`Đã thêm ${obj.name}`);
+        }
+        saveState();
+        closeModal();
+        renderAll();
+      });
+    }
+
+    function confirmDeleteProduct(productId) {
+      const p = state.products.find(x => x.id === productId);
+      if (!p) return;
+      openModal(`
+        <div class="p-5 space-y-4">
+          <h3 class="font-bold text-slate-900 text-base">Xác nhận xóa thành phẩm</h3>
+          <p class="text-sm text-slate-600">Bạn có chắc muốn xóa <b>${p.name} (${p.id})</b> khỏi danh sách?</p>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm cursor-pointer">Hủy</button>
+            <button id="btnConfirmDelProd" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium cursor-pointer">Xóa ngay</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('btnConfirmDelProd').addEventListener('click', () => {
+        state.products = state.products.filter(x => x.id !== productId);
+        saveState();
+        closeModal();
+        renderAll();
+        showToast(`Đã xóa ${p.name}`, 'warning');
+      });
+    }
+
+    function openProductTxModal(type = 'import', prefillProdId = null) {
+      if (state.products.length === 0) {
+        showToast('Chưa có thuốc thành phẩm nào trong kho.', 'warning');
+        return;
+      }
+      const isImport = type === 'import';
+      const firstId = prefillProdId || state.products[0].id;
+      const firstProd = state.products.find(x => x.id === firstId) || state.products[0];
+
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">${isImport ? 'Nhập Kho Thuốc Thành Phẩm' : 'Xuất Bán Thuốc Thành Phẩm'}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+        </div>
+        <form id="prodTxForm" class="p-5 overflow-y-auto space-y-4 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">${isImport ? 'Xưởng / Nhà cung cấp *' : 'Khách hàng / Bệnh nhân *'}</label>
+              <input name="partner" required value="${isImport ? 'Xưởng Bào Chế Phúc Hoàn' : 'Khách mua tại quầy'}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Ngày giao dịch</label>
+              <input name="date" type="date" required value="2026-12-04" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-700">Danh sách thành phẩm</span>
+              <button type="button" id="btnAddProdTxRow" class="text-xs font-medium text-emerald-700 hover:underline cursor-pointer">+ Thêm dòng</button>
+            </div>
+            <div id="prodTxRows" class="space-y-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Ghi chú</label>
+            <input name="note" placeholder="Ghi chú đơn hàng..." class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+
+          <div class="bg-emerald-50 rounded-xl p-3 flex items-center justify-between">
+            <span class="text-xs font-medium text-emerald-900">Tổng giá trị:</span>
+            <span id="prodTxTotalPreview" class="text-base font-bold text-emerald-900">0 đ</span>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 cursor-pointer">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl ${isImport ? 'bg-emerald-800 hover:bg-emerald-900' : 'bg-amber-600 hover:bg-amber-700'} text-white font-medium cursor-pointer">
+              ${isImport ? 'Xác nhận Nhập' : 'Xác nhận Xuất bán'}
+            </button>
+          </div>
+        </form>
+      `);
+
+      const container = document.getElementById('prodTxRows');
+      function updatePreview() {
+        let total = 0;
+        container.querySelectorAll('.ptx-row').forEach(r => {
+          const q = Number(r.querySelector('.ptx-qty').value) || 0;
+          const p = Number(r.querySelector('.ptx-price').value) || 0;
+          total += q * p;
+        });
+        document.getElementById('prodTxTotalPreview').textContent = fmtVND(total);
+      }
+
+      function addRow(selId = firstProd.id) {
+        const div = document.createElement('div');
+        div.className = 'ptx-row grid grid-cols-12 gap-2 items-center';
+        const prod = state.products.find(x => x.id === selId) || state.products[0];
+        div.innerHTML = `
+          <select class="ptx-prod col-span-5 px-2.5 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+            ${state.products.map(p => `<option value="${p.id}" ${p.id === prod.id ? 'selected' : ''}>${p.name} (Tồn: ${p.stock} ${p.unit})</option>`).join('')}
+          </select>
+          <input type="number" min="1" value="${isImport ? 10 : 1}" class="ptx-qty col-span-3 px-2.5 py-2 border border-slate-200 rounded-xl text-xs" />
+          <input type="number" min="0" step="1000" value="${isImport ? prod.importPrice : prod.exportPrice}" class="ptx-price col-span-3 px-2.5 py-2 border border-slate-200 rounded-xl text-xs" />
+          <button type="button" class="ptx-remove col-span-1 text-rose-500 hover:text-rose-700 cursor-pointer">✕</button>
+        `;
+        div.querySelector('.ptx-prod').addEventListener('change', (e) => {
+          const pr = state.products.find(x => x.id === e.target.value);
+          if (pr) div.querySelector('.ptx-price').value = isImport ? pr.importPrice : pr.exportPrice;
+          updatePreview();
+        });
+        div.querySelector('.ptx-qty').addEventListener('input', updatePreview);
+        div.querySelector('.ptx-price').addEventListener('input', updatePreview);
+        div.querySelector('.ptx-remove').addEventListener('click', () => {
+          if (container.children.length > 1) { div.remove(); updatePreview(); }
+        });
+        container.appendChild(div);
+        updatePreview();
+      }
+
+      addRow(firstProd.id);
+      document.getElementById('btnAddProdTxRow').addEventListener('click', () => addRow(state.products[0].id));
+
+      document.getElementById('prodTxForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const items = [];
+        let totalAmount = 0, totalProfit = 0;
+
+        for (const r of container.querySelectorAll('.ptx-row')) {
+          const pid = r.querySelector('.ptx-prod').value;
+          const qty = Number(r.querySelector('.ptx-qty').value);
+          const price = Number(r.querySelector('.ptx-price').value);
+          const pr = state.products.find(x => x.id === pid);
+          if (!pr || qty <= 0) continue;
+          if (!isImport && pr.stock < qty) {
+            showToast(`Không đủ tồn kho ${pr.name} (còn ${pr.stock} ${pr.unit})`, 'error');
+            return;
+          }
+          items.push({ herbId: pr.id, herbName: pr.name, qtyG: qty, unitLabel: pr.unit, unitPriceKg: price, costPriceKg: pr.importPrice });
+          const amt = qty * price;
+          totalAmount += amt;
+          if (!isImport) totalProfit += amt - qty * pr.importPrice;
+        }
+        if (items.length === 0) return;
+
+        items.forEach(it => {
+          const pr = state.products.find(x => x.id === it.herbId);
+          if (isImport) {
+            pr.stock += it.qtyG;
+            pr.importPrice = it.unitPriceKg;
+          } else {
+            pr.stock -= it.qtyG;
+          }
+        });
+
+        state.transactions.unshift({
+          id: `${isImport ? 'PN-TP' : 'PX-TP'}-${Date.now().toString().slice(-5)}`,
+          date: fd.get('date'),
+          type: isImport ? 'import' : 'export',
+          partner: fd.get('partner').trim(),
+          note: fd.get('note').trim(),
+          items,
+          totalAmount: Math.round(totalAmount),
+          totalProfit: Math.round(totalProfit)
+        });
+
+        saveState();
+        closeModal();
+        renderAll();
+        showToast(isImport ? 'Đã nhập kho thành phẩm!' : 'Đã xuất bán thành phẩm!');
+      });
+    }
+
+    // ===========================
+    // 5. IMPORT / EXPORT MODAL
+    // ===========================
+    function openTransactionModal(type = 'import', prefillHerbIds = null) {
+      const isImport = type === 'import';
+      let initialRows = [];
+      if (Array.isArray(prefillHerbIds)) {
+        initialRows = prefillHerbIds.map(id => {
+          const h = state.herbs.find(x => x.id === id);
+          return { herbId: id, qtyG: Math.max(500, (h?.minStockG || 500) * 2 - (h?.stockG || 0)), priceKg: h?.importPriceKg || 200000 };
+        });
+      } else if (typeof prefillHerbIds === 'string') {
+        const h = state.herbs.find(x => x.id === prefillHerbIds);
+        initialRows = [{ herbId: prefillHerbIds, qtyG: 1000, priceKg: isImport ? (h?.importPriceKg || 200000) : (h?.exportPriceKg || 350000) }];
+      } else if (state.herbs.length > 0) {
+        const h = state.herbs[0];
+        initialRows = [{ herbId: h.id, qtyG: 500, priceKg: isImport ? h.importPriceKg : h.exportPriceKg }];
+      }
+
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">${isImport ? 'Tạo Phiếu Nhập Kho Dược Liệu' : 'Tạo Phiếu Xuất Kho / Bán Lẻ'}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+        </div>
+        <form id="txForm" class="p-5 overflow-y-auto space-y-4 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">${isImport ? 'Nhà cung cấp *' : 'Khách hàng / Bộ phận nhận *'}</label>
+              <input name="partner" required value="${isImport ? 'Công ty Dược Liệu Miền Bắc' : 'Khách mua lẻ tại quầy'}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Ngày giao dịch</label>
+              <input name="date" type="date" required value="2026-12-04" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-700">Danh sách vị thuốc (${isImport ? 'Giá nhập/kg' : 'Giá xuất/kg'})</span>
+              <button type="button" id="btnAddTxRow" class="text-xs font-medium text-emerald-700 hover:underline cursor-pointer">+ Thêm dòng</button>
+            </div>
+            <div id="txRowsContainer" class="space-y-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Ghi chú</label>
+            <input name="note" placeholder="Số hóa đơn, ghi chú bảo quản..." class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+
+          <div class="bg-emerald-50 rounded-xl p-3 flex items-center justify-between">
+            <span class="text-xs font-medium text-emerald-900">Tổng giá trị phiếu:</span>
+            <span id="txTotalPreview" class="text-base font-bold text-emerald-900">0 đ</span>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 cursor-pointer">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl ${isImport ? 'bg-emerald-800 hover:bg-emerald-900' : 'bg-amber-600 hover:bg-amber-700'} text-white font-medium cursor-pointer">
+              ${isImport ? 'Xác nhận Nhập kho' : 'Xác nhận Xuất kho'}
+            </button>
+          </div>
+        </form>
+      `);
+
+      const container = document.getElementById('txRowsContainer');
+
+      function updatePreview() {
+        let total = 0;
+        container.querySelectorAll('.tx-row').forEach(row => {
+          const q = Number(row.querySelector('.tx-qty').value) || 0;
+          const p = Number(row.querySelector('.tx-price').value) || 0;
+          total += (q / 1000) * p;
+        });
+        document.getElementById('txTotalPreview').textContent = fmtVND(total);
+      }
+
+      function addRow(rowData = null) {
+        const div = document.createElement('div');
+        div.className = 'tx-row grid grid-cols-12 gap-2 items-center';
+        const selectedId = rowData ? rowData.herbId : (state.herbs[0]?.id || '');
+        const selHerb = state.herbs.find(x => x.id === selectedId);
+        const qty = rowData ? rowData.qtyG : 500;
+        const price = rowData ? rowData.priceKg : (isImport ? (selHerb?.importPriceKg || 0) : (selHerb?.exportPriceKg || 0));
+
+        div.innerHTML = `
+          <select class="tx-herb col-span-5 px-2.5 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+            ${state.herbs.map(h => `<option value="${h.id}" ${h.id === selectedId ? 'selected' : ''}>${h.name} (Tồn: ${fmtNum(h.stockG)}g)</option>`).join('')}
+          </select>
+          <input type="number" min="1" placeholder="Gram" value="${qty}" class="tx-qty col-span-3 px-2.5 py-2 border border-slate-200 rounded-xl text-xs" />
+          <input type="number" min="0" step="1000" placeholder="Giá/kg" value="${price}" class="tx-price col-span-3 px-2.5 py-2 border border-slate-200 rounded-xl text-xs" />
+          <button type="button" class="tx-remove col-span-1 text-rose-500 hover:text-rose-700 text-center cursor-pointer">✕</button>
+        `;
+
+        div.querySelector('.tx-herb').addEventListener('change', (e) => {
+          const h = state.herbs.find(x => x.id === e.target.value);
+          if (h) div.querySelector('.tx-price').value = isImport ? h.importPriceKg : h.exportPriceKg;
+          updatePreview();
+        });
+        div.querySelector('.tx-qty').addEventListener('input', updatePreview);
+        div.querySelector('.tx-price').addEventListener('input', updatePreview);
+        div.querySelector('.tx-remove').addEventListener('click', () => {
+          if (container.children.length > 1) { div.remove(); updatePreview(); }
+        });
+
+        container.appendChild(div);
+        updatePreview();
+      }
+
+      initialRows.forEach(r => addRow(r));
+      document.getElementById('btnAddTxRow').addEventListener('click', () => addRow());
+
+      document.getElementById('txForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const items = [];
+        let totalAmount = 0, totalProfit = 0;
+
+        for (const row of container.querySelectorAll('.tx-row')) {
+          const herbId = row.querySelector('.tx-herb').value;
+          const qtyG = Number(row.querySelector('.tx-qty').value);
+          const priceKg = Number(row.querySelector('.tx-price').value);
+          const h = state.herbs.find(x => x.id === herbId);
+          if (!h || qtyG <= 0) continue;
+          if (!isImport && h.stockG < qtyG) {
+            showToast(`Không đủ tồn kho vị ${h.name} (còn ${fmtNum(h.stockG)}g)`, 'error');
+            return;
+          }
+          items.push({ herbId: h.id, herbName: h.name, qtyG, unitPriceKg: priceKg, costPriceKg: h.importPriceKg });
+          const amt = (qtyG / 1000) * priceKg;
+          totalAmount += amt;
+          if (!isImport) totalProfit += amt - (qtyG / 1000) * h.importPriceKg;
+        }
+
+        if (items.length === 0) return;
+
+        items.forEach(it => {
+          const h = state.herbs.find(x => x.id === it.herbId);
+          if (isImport) {
+            h.stockG += it.qtyG;
+            h.importPriceKg = it.unitPriceKg;
+          } else {
+            h.stockG -= it.qtyG;
+          }
+        });
+
+        state.transactions.unshift({
+          id: `${isImport ? 'PN' : 'PX'}-${Date.now().toString().slice(-6)}`,
+          date: fd.get('date'),
+          type: isImport ? 'import' : 'export',
+          partner: fd.get('partner').trim(),
+          note: fd.get('note').trim(),
+          items,
+          totalAmount: Math.round(totalAmount),
+          totalProfit: Math.round(totalProfit)
+        });
+
+        saveState();
+        closeModal();
+        renderAll();
+        showToast(isImport ? 'Đã nhập kho thành công!' : 'Đã xuất kho thành công!');
+      });
+    }
+
+    function openTxDetailModal(txId) {
+      const t = state.transactions.find(x => x.id === txId);
+      if (!t) return;
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-slate-900">Chi tiết phiếu ${t.id}</h3>
+            <p class="text-xs text-slate-500">Ngày: ${t.date} • ${t.partner}</p>
+          </div>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-3 text-sm">
+          ${t.diseaseName ? `<div class="bg-emerald-50 text-emerald-900 px-3 py-2 rounded-xl text-xs"><b>Bệnh lý:</b> ${t.diseaseName}</div>` : ''}
+          ${t.note ? `<div class="text-xs text-slate-600"><b>Ghi chú:</b> ${t.note}</div>` : ''}
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
+                <th class="py-2 px-2">Vị thuốc / Thành phẩm</th>
+                <th class="py-2 px-2 text-right">Số lượng</th>
+                <th class="py-2 px-2 text-right">Đơn giá</th>
+                <th class="py-2 px-2 text-right">Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${t.items.map(i => {
+                const isProd = Boolean(i.unitLabel);
+                const lineAmt = isProd ? i.qtyG * i.unitPriceKg : (i.qtyG / 1000) * i.unitPriceKg;
+                return `
+                <tr>
+                  <td class="py-2 px-2 font-medium text-slate-800">${i.herbName}</td>
+                  <td class="py-2 px-2 text-right">${fmtNum(i.qtyG)} ${i.unitLabel || 'g'}</td>
+                  <td class="py-2 px-2 text-right">${fmtVND(i.unitPriceKg)}${isProd ? '/' + i.unitLabel : '/kg'}</td>
+                  <td class="py-2 px-2 text-right font-semibold">${fmtVND(lineAmt)}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+          <div class="border-t border-slate-200 pt-3 flex items-center justify-between font-bold text-slate-900">
+            <span>Tổng giá trị:</span>
+            <span class="text-emerald-800">${fmtVND(t.totalAmount)}</span>
+          </div>
+        </div>
+        <div class="px-5 py-3 border-t border-slate-100 flex justify-end gap-2">
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium hover:bg-slate-50 cursor-pointer">In phiếu</button>
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-emerald-800 text-white text-xs font-medium cursor-pointer">Đóng</button>
+        </div>
+      `);
+    }
+
+    // ===========================
+    // 6. DISEASE & PRESCRIPTION MODALS
+    // ===========================
+    function openDiseaseModal(diseaseId = null) {
+      const d = diseaseId ? state.diseases.find(x => x.id === diseaseId) : null;
+      const initialItems = d ? d.items : [{ herbId: state.herbs[0]?.id || '', grams: 12 }];
+
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">${d ? 'Chỉnh sửa Bệnh lý &amp; Bài thuốc' : 'Thêm Bệnh lý &amp; Bài thuốc mới'}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+        </div>
+        <form id="diseaseForm" class="p-5 overflow-y-auto space-y-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tên bệnh lý *</label>
+              <input name="name" required value="${d ? d.name : ''}" placeholder="VD: Viêm khớp gối" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Thể bệnh YHCT *</label>
+              <input name="syndrome" required value="${d ? d.syndrome : ''}" placeholder="VD: Phong hàn thấp tý" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tên bài thuốc *</label>
+              <input name="formulaName" required value="${d ? d.formulaName : ''}" placeholder="VD: Quyên Tý Thang gia giảm" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Cách dùng</label>
+              <input name="usage" value="${d ? d.usage : 'Sắc uống ngày 1 thang, chia 2 lần.'}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Triệu chứng chính</label>
+            <input name="symptoms" value="${d ? d.symptoms : ''}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Pháp trị</label>
+            <input name="principle" value="${d ? d.principle : ''}" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-semibold text-slate-700">Các vị thuốc trong 1 thang (gram)</span>
+              <button type="button" id="btnAddFormulaHerb" class="text-xs font-medium text-emerald-700 hover:underline cursor-pointer">+ Thêm vị</button>
+            </div>
+            <div id="formulaItemsContainer" class="space-y-2"></div>
+          </div>
+
+          <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 cursor-pointer">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-medium cursor-pointer">${d ? 'Lưu bài thuốc' : 'Tạo mới'}</button>
+          </div>
+        </form>
+      `);
+
+      const container = document.getElementById('formulaItemsContainer');
+      function addFormulaRow(item = null) {
+        const div = document.createElement('div');
+        div.className = 'f-row grid grid-cols-12 gap-2 items-center';
+        const selId = item ? item.herbId : (state.herbs[0]?.id || '');
+        const g = item ? item.grams : 12;
+        div.innerHTML = `
+          <select class="f-herb col-span-8 px-2.5 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+            ${state.herbs.map(h => `<option value="${h.id}" ${h.id === selId ? 'selected' : ''}>${h.name} (Tồn: ${fmtNum(h.stockG)}g)</option>`).join('')}
+          </select>
+          <input type="number" min="1" value="${g}" placeholder="Gram" class="f-grams col-span-3 px-2.5 py-2 border border-slate-200 rounded-xl text-xs" />
+          <button type="button" class="f-remove col-span-1 text-rose-500 hover:text-rose-700 cursor-pointer">✕</button>
+        `;
+        div.querySelector('.f-remove').addEventListener('click', () => {
+          if (container.children.length > 1) div.remove();
+        });
+        container.appendChild(div);
+      }
+
+      initialItems.forEach(it => addFormulaRow(it));
+      document.getElementById('btnAddFormulaHerb').addEventListener('click', () => addFormulaRow());
+
+      document.getElementById('diseaseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const items = [];
+        container.querySelectorAll('.f-row').forEach(r => {
+          const herbId = r.querySelector('.f-herb').value;
+          const grams = Number(r.querySelector('.f-grams').value);
+          if (herbId && grams > 0) items.push({ herbId, grams });
+        });
+        const obj = {
+          id: d ? d.id : `BENH-${String(state.diseases.length + 1).padStart(2, '0')}`,
+          name: fd.get('name').trim(),
+          syndrome: fd.get('syndrome').trim(),
+          formulaName: fd.get('formulaName').trim(),
+          symptoms: fd.get('symptoms').trim(),
+          principle: fd.get('principle').trim(),
+          usage: fd.get('usage').trim(),
+          items
+        };
+        if (d) {
+          Object.assign(d, obj);
+          showToast(`Đã cập nhật bài thuốc ${obj.name}`);
+        } else {
+          state.diseases.unshift(obj);
+          showToast(`Đã thêm bệnh lý ${obj.name}`);
+        }
+        saveState();
+        closeModal();
+        renderAll();
+      });
+    }
+
+    function confirmDeleteDisease(diseaseId) {
+      const d = state.diseases.find(x => x.id === diseaseId);
+      if (!d) return;
+      openModal(`
+        <div class="p-5 space-y-4">
+          <h3 class="font-bold text-slate-900 text-base">Xác nhận xóa bệnh lý</h3>
+          <p class="text-sm text-slate-600">Xóa <b>${d.name}</b> khỏi danh sách bệnh lý &amp; bài thuốc?</p>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm cursor-pointer">Hủy</button>
+            <button id="btnConfirmDelDis" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium cursor-pointer">Xóa</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('btnConfirmDelDis').addEventListener('click', () => {
+        state.diseases = state.diseases.filter(x => x.id !== diseaseId);
+        saveState();
+        closeModal();
+        renderAll();
+        showToast('Đã xóa bệnh lý', 'warning');
+      });
+    }
+
+    function openPrescribeModal(diseaseId = null) {
+      if (state.diseases.length === 0) {
+        showToast('Vui lòng thêm ít nhất 1 bệnh lý trước khi kê đơn.', 'warning');
+        return;
+      }
+      const selectedId = diseaseId || state.diseases[0].id;
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">Kê Đơn Thuốc Theo Bệnh &amp; Trừ Kho</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+        </div>
+        <form id="prescribeForm" class="p-5 overflow-y-auto space-y-4 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Chọn bệnh lý *</label>
+              <select id="rxDiseaseSelect" name="diseaseId" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white">
+                ${state.diseases.map(d => `<option value="${d.id}" ${d.id === selectedId ? 'selected' : ''}>${d.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Số thang thuốc *</label>
+              <input id="rxThangInput" name="thang" type="number" min="1" max="90" value="7" required class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tên bệnh nhân *</label>
+              <input name="patient" required placeholder="VD: Trần Thị Lan" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Ghi chú sắc / dặn dò</label>
+              <input name="note" value="Sắc uống ngày 1 thang sau ăn" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+
+          <div id="rxPreviewBox" class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2"></div>
+
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 cursor-pointer">Hủy</button>
+            <button id="btnSubmitRx" type="submit" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-medium cursor-pointer">Xác nhận Kê đơn &amp; Trừ kho</button>
+          </div>
+        </form>
+      `);
+
+      const disSel = document.getElementById('rxDiseaseSelect');
+      const thangInp = document.getElementById('rxThangInput');
+      const previewBox = document.getElementById('rxPreviewBox');
+      const submitBtn = document.getElementById('btnSubmitRx');
+
+      function updateRxPreview() {
+        const d = state.diseases.find(x => x.id === disSel.value);
+        const n = Math.max(1, Number(thangInp.value) || 1);
+        if (!d) return;
+        const m = calcFormulaMetrics(d, n);
+        const rows = d.items.map(it => {
+          const h = state.herbs.find(x => x.id === it.herbId);
+          const needG = it.grams * n;
+          const ok = h && h.stockG >= needG;
+          return `
+            <div class="flex items-center justify-between text-xs py-1 border-b border-slate-200/70 last:border-0">
+              <span>${h ? h.name : it.herbId} (${it.grams}g × ${n} = <b>${fmtNum(needG)}g</b>)</span>
+              <span class="${ok ? 'text-emerald-700' : 'text-rose-600 font-semibold'}">
+                ${h ? (ok ? `Kho: ${fmtNum(h.stockG)}g ✓` : `Thiếu ${fmtNum(needG - h.stockG)}g ✕`) : 'Không có'}
+              </span>
+            </div>
+          `;
+        }).join('');
+
+        previewBox.innerHTML = `
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-800">
+            <span>Bài thuốc: ${d.formulaName}</span>
+            <span>Tổng ${fmtNum(m.totalG)}g</span>
+          </div>
+          <div>${rows}</div>
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span>Giá vốn: <b>${fmtVND(m.cost)}</b> • Lãi gộp: <b class="text-emerald-700">${fmtVND(m.profit)}</b></span>
+            <span class="text-sm font-bold text-emerald-900">Thành tiền: ${fmtVND(m.price)}</span>
+          </div>
+          ${m.missing.length > 0 ? `<div class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2">Không đủ tồn kho: ${m.missing.join(', ')}. Vui lòng nhập thêm hoặc giảm số thang.</div>` : ''}
+        `;
+        submitBtn.disabled = m.missing.length > 0;
+        submitBtn.classList.toggle('opacity-50', m.missing.length > 0);
+      }
+
+      disSel.addEventListener('change', updateRxPreview);
+      thangInp.addEventListener('input', updateRxPreview);
+      updateRxPreview();
+
+      document.getElementById('prescribeForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const d = state.diseases.find(x => x.id === fd.get('diseaseId'));
+        const n = Math.max(1, Number(fd.get('thang')));
+        const m = calcFormulaMetrics(d, n);
+        if (m.missing.length > 0) {
+          showToast('Tồn kho không đủ để kê đơn!', 'error');
+          return;
+        }
+
+        const items = [];
+        d.items.forEach(it => {
+          const h = state.herbs.find(x => x.id === it.herbId);
+          const needG = it.grams * n;
+          h.stockG -= needG;
+          items.push({ herbId: h.id, herbName: h.name, qtyG: needG, unitPriceKg: h.exportPriceKg, costPriceKg: h.importPriceKg });
+        });
+
+        const txId = `KD-${Date.now().toString().slice(-6)}`;
+        state.transactions.unshift({
+          id: txId,
+          date: '2026-12-04',
+          type: 'prescription',
+          partner: `${fd.get('patient').trim()} (${n} thang)`,
+          diseaseName: d.name,
+          note: fd.get('note').trim(),
+          items,
+          totalAmount: Math.round(m.price),
+          totalProfit: Math.round(m.profit)
+        });
+
+        saveState();
+        closeModal();
+        renderAll();
+        showToast(`Đã kê đơn ${n} thang và trừ kho thành công!`);
+        openTxDetailModal(txId);
+      });
+    }
+
+    // ===========================
+    // 7. EXPORT / IMPORT / EVENTS
+    // ===========================
+    function exportCSV() {
+      const headers = ['MaVi', 'TenViThuoc', 'NhomCongNang', 'TonKho_g', 'DinhMuc_g', 'GiaNhap_VND_kg', 'GiaXuat_VND_kg', 'SoLo', 'HSD'];
+      const rows = state.herbs.map(h => [h.id, h.name, h.category, h.stockG, h.minStockG, h.importPriceKg, h.exportPriceKg, h.batch, h.expiry]
+        .map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ton_kho_duoc_lieu_dong_y.csv';
+      a.click();
+      showToast('Đã xuất file CSV tồn kho');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ herbs: state.herbs, products: state.products, diseases: state.diseases, transactions: state.transactions }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'backup_kho_dong_y.json';
+      a.click();
+      showToast('Đã sao lưu dữ liệu JSON');
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+      });
+      if (tabName === 'dashboard') renderCharts();
+      lucide.createIcons();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btnQuickImport').addEventListener('click', () => openTransactionModal('import'));
+      document.getElementById('btnQuickExport').addEventListener('click', () => openTransactionModal('export'));
+      document.getElementById('btnPrescribe').addEventListener('click', () => openPrescribeModal());
+      document.getElementById('btnAddHerb').addEventListener('click', () => openHerbModal());
+      document.getElementById('btnTxImport').addEventListener('click', () => openTransactionModal('import'));
+      document.getElementById('btnTxExport').addEventListener('click', () => openTransactionModal('export'));
+      document.getElementById('btnAddDisease').addEventListener('click', () => openDiseaseModal());
+
+      document.getElementById('btnImportAllLow').addEventListener('click', () => {
+        const lowIds = state.herbs.filter(h => h.stockG < h.minStockG).map(h => h.id);
+        if (lowIds.length === 0) {
+          showToast('Hiện không có vị thuốc nào dưới định mức tối thiểu.');
+          return;
+        }
+        openTransactionModal('import', lowIds);
+      });
+
+      document.getElementById('productSearch').addEventListener('input', renderProducts);
+      document.getElementById('productCategoryFilter').addEventListener('change', renderProducts);
+      document.getElementById('productStatusFilter').addEventListener('change', renderProducts);
+      document.getElementById('btnAddProduct').addEventListener('click', () => openProductModal());
+      document.getElementById('btnProdImport').addEventListener('click', () => openProductTxModal('import'));
+      document.getElementById('btnProdExport').addEventListener('click', () => openProductTxModal('export'));
+
+      document.getElementById('herbSearch').addEventListener('input', renderHerbs);
+      document.getElementById('herbCategoryFilter').addEventListener('change', renderHerbs);
+      document.getElementById('herbStatusFilter').addEventListener('change', renderHerbs);
+      document.getElementById('txSearch').addEventListener('input', renderTransactions);
+      document.getElementById('txTypeFilter').addEventListener('change', renderTransactions);
+      document.getElementById('diseaseSearch').addEventListener('input', renderDiseases);
+
+      const menuBtn = document.getElementById('btnDataMenu');
+      const menuDrop = document.getElementById('dataMenuDropdown');
+      menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        menuDrop.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => menuDrop.classList.add('hidden'));
+
+      document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
+      document.getElementById('btnExportJSON').addEventListener('click', exportJSON);
+      document.getElementById('inputImportJSON').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed.herbs) && Array.isArray(parsed.diseases) && Array.isArray(parsed.transactions)) {
+              state.herbs = parsed.herbs;
+              state.products = Array.isArray(parsed.products) ? parsed.products : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+              state.diseases = parsed.diseases;
+              state.transactions = parsed.transactions;
+              saveState();
+              renderAll();
+              showToast('Khôi phục dữ liệu thành công!');
+            } else {
+              showToast('File JSON không đúng cấu trúc.', 'error');
+            }
+          } catch {
+            showToast('Không đọc được file JSON.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnResetDemo').addEventListener('click', () => {
+        state.herbs = JSON.parse(JSON.stringify(DEFAULT_HERBS));
+        state.products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        state.diseases = JSON.parse(JSON.stringify(DEFAULT_DISEASES));
+        state.transactions = JSON.parse(JSON.stringify(DEFAULT_TRANSACTIONS));
+        saveState();
+        renderAll();
+        showToast('Đã nạp lại dữ liệu mẫu ban đầu');
+      });
+
+      document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      });
+    });
+  </script>
+</body>
+</html>
